@@ -1,0 +1,68 @@
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+
+# 1. data
+x = np.array([1, 2, 3])
+y = np.array([1, 2, 3])
+
+x = torch.FloatTensor(x)
+print(x)
+print(x.shape) # torch.Size([3])
+print(x.size()) # torch.Size([3])
+
+x = torch.FloatTensor(x).unsqueeze(1)
+# print(x)
+# print(x.shape)
+# print(x.size())
+y = torch.FloatTensor(y).unsqueeze(1)
+
+# 2. model
+model =nn.Linear(1, 1) # 인풋, 아웃풋 # y = xw + b
+
+# 3. compile, fit
+criterion = nn.MSELoss()
+# optimizer = optim.Adam(model.parameters(), lr=0.01)
+optimizer = optim.SGD(model.parameters(), lr=0.01)
+
+def train(model, criterion, optimizer, x, y):
+    # model.train() # 이건 디폴트임 [훈련모드]드랍아웃, 배치정규화 적용
+    optimizer.zero_grad() # 기울기 초기화
+        # 각 배치마다 기울기를 초기화(0으로)하여, 기울기 누적에 의한 문제 해결
+    hypothesis = model(x) # y = xw + b
+    
+    loss = criterion(hypothesis, y) # loss = mse() = 시그마(y - hypothesis)^2 / n
+    
+    loss.backward() # 기울기(gradient)값까지만 계산,
+    optimizer.step() # 가중치 계산
+    
+    return loss.item() # 토치 형태에서 수치형태로 바꿔줘야 값을 볼 수 있음
+    
+epochs = 7000
+for epoch in range(1, epochs + 1):
+    loss = train(model, criterion, optimizer, x, y)
+    print('epoch: {}, loss: {}'.format(epoch, loss))
+    
+print("========================================================")
+# 4.eval, pred
+def evaluate(model, criterion, x, y):
+    model.eval() # 반드시 넣어야함
+    # 평가에서는 드랍아웃, 배치정규화를 절대 쓰지않는다
+    # model.eval()을 빼먹으면 드랍아웃 배치정규화가 다 적용되어버린다
+    
+    with torch.no_grad(): # 기울기 갱신은 하지 않겠다
+        y_predict = model(x)
+        loss2 = criterion(y_predict, y) # loss의 최종값 (예측값, 실제 정답)
+    return loss2.item()
+
+loss2 = evaluate(model, criterion, x, y)
+print("최종 loss : ", loss2)
+
+result = model(torch.Tensor([[4]]))
+print('4의 예측값 : ', result)
+print('4의 예측값 : ', result.item())
+
+# 최종 loss :  1.2278178473934531e-11
+# 4의 예측값 :  tensor([[4.0000]], grad_fn=<AddmmBackward0>)
+# 4의 예측값 :  4.000008583068848
