@@ -1,0 +1,83 @@
+from sklearn.datasets import fetch_covtype
+
+import numpy as np
+
+from sklearn.svm import LinearSVC
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder, MinMaxScaler, StandardScaler, MaxAbsScaler, RobustScaler
+from sklearn.model_selection import cross_val_score, cross_val_predict, KFold, StratifiedKFold
+from sklearn.neural_network import MLPClassifier, MLPRegressor
+
+from sklearn.metrics import accuracy_score, r2_score
+from xgboost import XGBClassifier, XGBRegressor
+from lightgbm import LGBMClassifier, LGBMRegressor
+from catboost import CatBoostClassifier, CatBoostRegressor
+
+import random
+seed = 333
+random.seed(seed)
+np.random.seed(seed)
+
+from sklearn.ensemble import BaggingRegressor, BaggingClassifier, VotingRegressor, VotingClassifier
+
+
+x, y = fetch_covtype(return_X_y=True)
+
+x_train, x_test, y_train, y_test = train_test_split(
+    x, y, train_size=0.8, random_state=334, shuffle=True, 
+    stratify=y,
+)
+
+scaler = MinMaxScaler()
+x_train = scaler.fit_transform(x_train)
+x_test = scaler.transform(x_test)
+
+xgb = XGBClassifier()
+lg = LGBMClassifier()
+cat = CatBoostClassifier()
+
+model = VotingClassifier(
+    estimators=[('XGB', xgb), ('LG', lg), ('CAT', cat)],
+    voting='soft' # 디폴트는 hard
+)
+
+model.fit(x_train, y_train)
+
+results = model.score(x_test, y_test)
+print('최종점수 : ', results)
+
+# acc :  [0.95408036 0.95467415 0.9557925  0.9559474  0.95555154] 
+# 평균 acc :  0.9552
+
+# acc :  [0.86752652 0.8646221  0.86656914 0.8700114  0.86582545] 
+# 평균 acc :  0.8669
+
+# 최적의 매개변수 :  XGBRegressor(base_score=None, booster=None, callbacks=None,
+#              colsample_bylevel=None, colsample_bynode=None,
+#              colsample_bytree=None, device='cuda', early_stopping_rounds=None,
+#              enable_categorical=False, eval_metric=None, feature_types=None,
+#              feature_weights=None, gamma=None, grow_policy=None,
+#              importance_type=None, interaction_constraints=None,
+#              learning_rate=0.1, max_bin=None, max_cat_threshold=None,
+#              max_cat_to_onehot=None, max_delta_step=None, max_depth=12,
+#              max_leaves=None, min_child_weight=None, missing=nan,
+#              monotone_constraints=None, multi_strategy=None, n_estimators=500,
+#              n_jobs=None, num_parallel_tree=None, ...)
+# 최적의 파라미터 :  {'learning_rate': 0.1, 'max_depth': 12, 'n_estimators': 500}
+# best_score :  0.9128801703453064
+# model.score :  0.9235855937004089
+# 걸린 시간 :  637.44 초
+
+# model.score :  0.40831804275512695
+# 걸린 시간 :  124.02 초
+
+
+################################################################################
+# 최적 파라미터로 훈련된 최종 모델의 테스트 R2 Score: 0.8665최적 파라미터로 훈련된 최종 모델의 테스트 R2 Score: 0.8665
+
+##################################################### Voting #########################################################################
+# 최종점수 :  0.8773783809368089
